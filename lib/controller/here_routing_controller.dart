@@ -27,20 +27,19 @@ import 'package:panda_map/panda_map.dart';
 import 'package:panda_map/utils/constants.dart';
 
 class HereRoutingController extends PandaRoutingController {
-  HereRoutingController({
-    required this.mapController,
-    required this.service,
-  });
+  HereRoutingController({required this.mapController, required this.service});
 
   final HerePandaMapController mapController;
   final MapAPIService service;
 
   /// Engine for handling routing
   late final RoutingEngine _routingEngine;
-  final CarOptions _carRouteOptions = CarOptions()
-    ..routeOptions.enableTolls = false // Include trạm thu phí
-    ..routeOptions.enableRouteHandle =
-        true; // Support refreshRoute on location changed to get remaining length
+  final CarOptions _carRouteOptions =
+      CarOptions()
+        ..routeOptions.enableTolls =
+            false // Include trạm thu phí
+        ..routeOptions.enableRouteHandle =
+            true; // Support refreshRoute on location changed to get remaining length
 
   @override
   PandaRoutingStatus get status => _status;
@@ -95,8 +94,9 @@ class HereRoutingController extends PandaRoutingController {
       if (SDKNativeEngine.sharedInstance == null) {
         String accessKeyId = options.mapAPIKeyId;
         String accessKeySecret = options.mapAPIKey;
-        SDKOptions sdkOptions =
-            SDKOptions.withAccessKeySecret(accessKeyId, accessKeySecret);
+        SDKOptions sdkOptions = SDKOptions.withAuthenticationMode(
+          AuthenticationMode.withKeySecret(accessKeyId, accessKeySecret),
+        );
         await SDKNativeEngine.makeSharedInstance(sdkOptions);
       }
 
@@ -127,19 +127,18 @@ class HereRoutingController extends PandaRoutingController {
     final destWaypoint = Waypoint.withDefaults(dest.toHereMapCoordinate());
     final List<Waypoint> waypoints = [startWaypoint, destWaypoint];
     Completer<List<Route>> completer = Completer();
-    _routingEngine.calculateCarRoute(
-      waypoints,
-      _carRouteOptions,
-      (RoutingError? error, List<Route>? routes) async {
-        _onRouteResult(
-          error: error,
-          routes: routes,
-          routesResultCompleter: completer,
-          start: start,
-          dest: dest,
-        );
-      },
-    );
+    _routingEngine.calculateCarRoute(waypoints, _carRouteOptions, (
+      RoutingError? error,
+      List<Route>? routes,
+    ) async {
+      _onRouteResult(
+        error: error,
+        routes: routes,
+        routesResultCompleter: completer,
+        start: start,
+        dest: dest,
+      );
+    });
     List<Route> routes = await completer.future;
     return _toMapRoute(routes.first, start, dest);
   }
@@ -220,8 +219,8 @@ class HereRoutingController extends PandaRoutingController {
       );
       if (nearestPointIdx != -1) {
         // Remove passed vertices
-        List<MapLocation> updatedVertices = _routePolyline!.vertices
-          ..removeRange(0, nearestPointIdx + 1);
+        List<MapLocation> updatedVertices =
+            _routePolyline!.vertices..removeRange(0, nearestPointIdx + 1);
         // Add currentLocation as new a vertice if the space is enough large.
         // Always adding current location may causing the polyline is incorrect
         // in case of current location is outside of the polyline
@@ -232,8 +231,9 @@ class HereRoutingController extends PandaRoutingController {
         }
         _routePolyline = _routePolyline?.copyWith(vertices: updatedVertices);
         _showUpdateRoutePolyline(_routePolyline!);
-        _remainingRouteLengthInMetter =
-            await _calculateRemainingRouteLength(current);
+        _remainingRouteLengthInMetter = await _calculateRemainingRouteLength(
+          current,
+        );
         _movingLocationStream.add(current);
       } else {
         // TODO: hanlde re-route
@@ -297,7 +297,7 @@ class HereRoutingController extends PandaRoutingController {
       ),
       locations: [
         MapAddressLocation(location: start, address: startAddr),
-        MapAddressLocation(location: dest, address: destAddr)
+        MapAddressLocation(location: dest, address: destAddr),
       ],
       moveSteps:
           moveSteps.map((Maneuver moveStep) => moveStep.toMoveStep()).toList(),
@@ -310,8 +310,9 @@ class HereRoutingController extends PandaRoutingController {
   }
 
   Future<MapAddressComponent?> _getAddressByGeo(MapLocation location) async {
-    final MapAddressComponentDto? addr =
-        await service.getAddressByGeo(location);
+    final MapAddressComponentDto? addr = await service.getAddressByGeo(
+      location,
+    );
     return addr != null ? MapAddressComponent.fromDto(addr) : null;
   }
 
@@ -326,7 +327,8 @@ class HereRoutingController extends PandaRoutingController {
   }
 
   Future<int> _calculateRemainingRouteLength(
-      MapCurrentLocation location) async {
+    MapCurrentLocation location,
+  ) async {
     final updatedStart = Waypoint.withDefaults(location.toHereMapCoordinate());
     Completer<List<Route>> completer = Completer();
     _routingEngine.refreshRoute(
@@ -356,7 +358,9 @@ class HereRoutingController extends PandaRoutingController {
     if (routes.isNotEmpty) {
       // TODO: keep updated route
       Route updatedRoute = routes.first;
-      log('Refresh route successed, renmaming length = ${updatedRoute.lengthInMeters}');
+      log(
+        'Refresh route successed, renmaming length = ${updatedRoute.lengthInMeters}',
+      );
       return updatedRoute.lengthInMeters;
     } else {
       log('Refresh route return empty routes');

@@ -63,7 +63,7 @@ class HerePandaMapController extends PandaMapController {
     String accessKeyId = options.mapAPIKeyId;
     String accessKeySecret = options.mapAPIKey;
     SDKOptions sdkOptions =
-        SDKOptions.withAccessKeySecret(accessKeyId, accessKeySecret);
+        SDKOptions.withAuthenticationMode(AuthenticationMode.withKeySecret(accessKeyId, accessKeySecret));
     try {
       await SDKNativeEngine.makeSharedInstance(sdkOptions);
     } on InstantiationException {
